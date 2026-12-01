@@ -3,50 +3,12 @@
  * The stderr strings below are the messages allman-cli 0.8.0 prints; hosts and
  * names are synthetic.
  */
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { buildArgv } from "../../src/lib/cli.ts";
-import { proxyProblem, reloginAccount } from "../../src/lib/cli-contract.ts";
+import { describe, expect, it } from "bun:test";
+import { proxyProblem, reloginEnv } from "../../src/lib/cli-contract.ts";
 
-describe("reloginAccount", () => {
-  it("names the account by its slug", () => {
-    expect(reloginAccount({ slug: "casey-example", profileId: "ACoSYNTH0001" })).toBe(
-      "casey-example"
-    );
-  });
-
-  it("passes nothing when the 'slug' is only the profile-id fallback", () => {
-    // findAccounts() uses the directory name when the store has no alias.
-    expect(reloginAccount({ slug: "ACoSYNTH0001", profileId: "ACoSYNTH0001" })).toBeUndefined();
-  });
-
-  it("passes nothing for an empty slug", () => {
-    expect(reloginAccount({ slug: "  ", profileId: "ACoSYNTH0001" })).toBeUndefined();
-  });
-});
-
-describe("the login command line", () => {
-  let previousStore: string | undefined;
-  beforeEach(() => {
-    previousStore = process.env.ALLMAN_STORE;
-    process.env.ALLMAN_STORE = "/tmp/synthetic-store";
-  });
-  afterEach(() => {
-    if (previousStore === undefined) delete process.env.ALLMAN_STORE;
-    else process.env.ALLMAN_STORE = previousStore;
-  });
-
-  it("re-login names the account", () => {
-    const account = reloginAccount({ slug: "casey-example", profileId: "ACoSYNTH0001" });
-    const argv = buildArgv(["login"], { account });
-    expect(argv.slice(0, 2)).toEqual(["--account", "casey-example"]);
-    expect(argv.at(-1)).toBe("login");
-    expect(argv).toContain("--store");
-  });
-
-  it("first-time login stays unnamed", () => {
-    const argv = buildArgv(["login"], {});
-    expect(argv).not.toContain("--account");
-    expect(argv.at(-1)).toBe("login");
+describe("reloginEnv", () => {
+  it("names the account by profile id, alias or not", () => {
+    expect(reloginEnv({ profileId: "ACoSYNTH0001" })).toEqual({ ALLMAN_ACCOUNT: "ACoSYNTH0001" });
   });
 });
 

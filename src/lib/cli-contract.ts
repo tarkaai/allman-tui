@@ -5,21 +5,20 @@
  */
 
 /**
- * Which `--account` to pass when re-authenticating an account whose session
- * has expired.
+ * Environment for re-authenticating an account whose session has expired.
  *
- * The login must name the account: the CLI then reuses that account's saved
- * proxy and cookies, and since allman-cli 0.8.0 an unnamed `allman login` is
- * refused when the store has several accounts and one of them has a proxy.
+ * The login must say which account it is for: the CLI then reuses that
+ * account's saved proxy and cookies, and since allman-cli 0.8.0 an unnamed
+ * `allman login` is refused when the store has several accounts and one of
+ * them has a proxy.
  *
- * Only a real slug names an account. `Account.slug` falls back to the profile
- * id when the store has no alias for it, and passing a profile id as
- * `--account` makes `login` try to create an alias with that name — so in that
- * case nothing is passed and the CLI falls back to its own default.
+ * It is named by profile id through ALLMAN_ACCOUNT, not `--account <slug>`:
+ * every account has a profile id (not every one has an alias), and only
+ * `--account` makes `login` create an alias — which would repoint this
+ * account's name at someone else if a different person signed in.
  */
-export function reloginAccount(account: { slug: string; profileId: string }): string | undefined {
-  const slug = account.slug.trim();
-  return slug && slug !== account.profileId ? slug : undefined;
+export function reloginEnv(account: { profileId: string }): { ALLMAN_ACCOUNT: string } {
+  return { ALLMAN_ACCOUNT: account.profileId };
 }
 
 /**

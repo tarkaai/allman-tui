@@ -76,10 +76,11 @@ export type InvokeOptions = {
   account?: string;
   /** stdio passed to child_process. Defaults vary per entry point. */
   stdio?: StdioOptions;
+  /** Extra environment for the child, over the inherited one. */
+  env?: Record<string, string>;
 };
 
-/** Exported for tests: the exact argv handed to the allman binary. */
-export function buildArgv(args: readonly string[], opts: InvokeOptions): string[] {
+function buildArgv(args: readonly string[], opts: InvokeOptions): string[] {
   const argv: string[] = [];
   if (opts.account) argv.push("--account", opts.account);
   argv.push("--store", resolveStore());
@@ -87,8 +88,8 @@ export function buildArgv(args: readonly string[], opts: InvokeOptions): string[
   return argv;
 }
 
-function buildEnv(): NodeJS.ProcessEnv {
-  return { ...process.env, ALLMAN_STORE: resolveStore() };
+function buildEnv(opts: InvokeOptions): NodeJS.ProcessEnv {
+  return { ...process.env, ...opts.env, ALLMAN_STORE: resolveStore() };
 }
 
 /**
@@ -98,7 +99,7 @@ function buildEnv(): NodeJS.ProcessEnv {
 export function spawnAllman(args: readonly string[], opts: InvokeOptions = {}): ChildProcess {
   return spawn(resolveBin(), buildArgv(args, opts), {
     stdio: opts.stdio ?? ["ignore", "pipe", "pipe"],
-    env: buildEnv(),
+    env: buildEnv(opts),
   });
 }
 
@@ -113,6 +114,6 @@ export function spawnAllmanSync(
   return spawnSync(resolveBin(), buildArgv(args, opts), {
     stdio: opts.stdio ?? ["ignore", "pipe", "pipe"],
     encoding: "utf8",
-    env: buildEnv(),
+    env: buildEnv(opts),
   });
 }

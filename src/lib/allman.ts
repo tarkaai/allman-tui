@@ -20,6 +20,7 @@ import {
 import { join, resolve } from "node:path";
 
 import { resolveBin, resolveStore, spawnAllman } from "./cli.ts";
+import { proxyProblem } from "./cli-contract.ts";
 import type { Account, Auth, Conversation, ListenEvent, Message, SearchResult } from "./types.ts";
 
 /** Legacy re-exports so existing callers keep working after the split. */
@@ -462,15 +463,27 @@ export function startListen(
       if (!line) continue;
       try {
         const ev = JSON.parse(line) as ListenEvent;
-        if (ev.event === "connected") onStatus("connected");
+        if (ev.event === "connected") {
+          lastProxyProblem = null; // recovered: report it again if it comes back
+          onStatus("connected");
+        }
         onEvent(ev);
       } catch {
         // ignore non-JSON noise
       }
     }
   });
-  child.stderr?.on("data", () => {
-    // listen logs to stderr; intentionally swallowed.
+  // listen logs to stderr; almost all of it is noise for the TUI. The one
+  // thing worth surfacing is a proxy problem: the CLI keeps reconnecting and
+  // nothing ever arrives on stdout, so the user would otherwise see no reason.
+  // It repeats on every reconnect attempt, so report each distinct one once.
+  let lastProxyProblem: string | null = null;
+  child.stderr?.on("data", (chunk: Buffer) => {
+    const problem = proxyProblem(chunk.toString());
+    if (problem && problem !== lastProxyProblem) {
+      lastProxyProblem = problem;
+      onStatus("error", problem);
+    }
   });
   child.on("close", () => {
     if (!stopped) onStatus("disconnected");

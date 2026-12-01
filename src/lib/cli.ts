@@ -78,7 +78,8 @@ export type InvokeOptions = {
   stdio?: StdioOptions;
 };
 
-function buildArgv(args: readonly string[], opts: InvokeOptions): string[] {
+/** Exported for tests: the exact argv handed to the allman binary. */
+export function buildArgv(args: readonly string[], opts: InvokeOptions): string[] {
   const argv: string[] = [];
   if (opts.account) argv.push("--account", opts.account);
   argv.push("--store", resolveStore());

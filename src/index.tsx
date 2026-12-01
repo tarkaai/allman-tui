@@ -3,6 +3,7 @@ import { render } from "ink";
 import { App } from "./app.tsx";
 import { findAccounts } from "./lib/allman.ts";
 import { resolveBin, resolveStore, spawnAllmanSync } from "./lib/cli.ts";
+import { reloginAccount } from "./lib/cli-contract.ts";
 
 type StatusEntry = {
   profileId: string;
@@ -28,7 +29,11 @@ function readStatuses(): StatusEntry[] {
   }
 }
 
-function runLogin(reason: string): boolean {
+/**
+ * @param account The account being re-authenticated (see `reloginAccount`).
+ *   Omit for a first-time login into an empty store.
+ */
+function runLogin(reason: string, account?: string): boolean {
   // Hand stdio to the allman CLI so its native login flow (browser auth,
   // prompts, etc.) can run unmodified. Ink hasn't been mounted yet so the
   // terminal is in cooked mode and the CLI gets a clean tty.
@@ -39,7 +44,7 @@ function runLogin(reason: string): boolean {
       `  All data stays on your machine.\n\n` +
       `  (Press Ctrl-C to cancel.)\n\n`
   );
-  const result = spawnAllmanSync(["login"], { stdio: "inherit" });
+  const result = spawnAllmanSync(["login"], { stdio: "inherit", account });
   if (result.error) {
     process.stderr.write(`\nallman-tui: failed to start login: ${result.error.message}\n`);
     return false;
@@ -112,7 +117,8 @@ function main() {
     );
     if (entry && !entry.cookiesValid) {
       const who = entry.name || entry.slug || entry.profileId;
-      if (!runLogin(`Session for ${who} has expired — re-authenticating.`)) {
+      const named = reloginAccount(current);
+      if (!runLogin(`Session for ${who} has expired — re-authenticating.`, named)) {
         process.exit(1);
       }
       // Re-read accounts so AUTH.json updates from the login flow are picked up.
